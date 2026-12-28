@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zelda: Breath of the Wild - Tracker Armature e Materiali</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel (titoli epici) & Inter (testo leggibile) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        sheikah: {
+                            cyan: '#00d2ff',
+                            glow: '#00a2ff',
+                            dark: '#0a0e14',
+                            slate: '#121923',
+                            card: '#182230',
+                            border: '#25354a'
+                        },
+                        hyrule: {
+                            gold: '#d4af37',
+                            goldLight: '#f3d26b',
+                            parchment: '#e6d8ad'
+                        }
+                    },
+                    boxShadow: {
+                        'sheikah': '0 0 15px rgba(0, 210, 255, 0.25)',
+                        'gold': '0 0 12px rgba(212, 175, 55, 0.25)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Stili personalizzati per scrollbar e tema Sheikah */
+        body {
+            background-color: #0a0e14;
+            color: #e2e8f0;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 210, 255, 0.04), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(212, 175, 55, 0.04), transparent 25%);
+            background-attachment: fixed;
+        }
+
+        /* Pattern geometrico leggero tipo Tavoletta Sheikah */
+        .sheikah-pattern {
+            background-image: linear-gradient(rgba(37, 53, 74, 0.15) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(37, 53, 74, 0.15) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0e14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #25354a;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00a2ff;
+        }
+
+        /* Animazione stelle */
+        .star-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .star-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* Toast notification */
+        #toast {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen sheikah-pattern flex flex-col">
+
+    <!-- Header Fisso -->
+    <header class="sticky top-0 z-40 bg-sheikah-dark/90 backdrop-blur-md border-b border-sheikah-border shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- Logo / Titolo -->
+                <div class="flex items-center gap-3">
+                    <!-- Icona Sheikah Eye stilizzata SVG -->
+                    <div class="w-10 h-10 rounded-xl bg-sheikah-card border border-sheikah-cyan/40 flex items-center justify-center shadow-sheikah shrink-0">
+                        <svg class="w-6 h-6 text-sheikah-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3" fill="currentColor"/>
+                            <path d="M12 15v5M12 2v3" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-display text-lg sm:text-xl font-bold text-hyrule-parchment tracking-wide leading-tight">
+                            Zelda: Breath of the Wild
+                        </h1>
+                        <p class="text-xs text-sheikah-cyan font-medium tracking-wider uppercase">
+                            Tracker Armature & Materiali
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Barra di avanzamento globale -->
+                <div class="flex-1 max-w-md w-full bg-sheikah-slate/80 p-2.5 rounded-xl border border-sheikah-border">
+                    <div class="flex justify-between items-center text-xs mb-1.5">
+                        <span class="text-slate-300 font-medium">Progresso Potenziamenti</span>
+                        <span class="text-hyrule-goldLight font-bold" id="global-stats-text">0% (0/0 pezzi al MAX)</span>
+                    </div>
+                    <div class="w-full bg-sheikah-dark rounded-full h-2.5 overflow-hidden border border-sheikah-border/60">
+                        <div id="global-progress-bar" class="bg-gradient-to-r from-sheikah-glow via-sheikah-cyan to-hyrule-gold h-full rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Pulsanti Azioni Rapide -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="exportData()" title="Esporta backup JSON" class="px-3 py-2 text-xs font-medium bg-sheikah-card hover:bg-sheikah-border text-hyrule-parchment border border-sheikah-border rounded-lg transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-hyrule-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span class="hidden sm:inline">Esporta</span>
+                    </button>
+                    <button onclick="openResetModal()" title="Resetta tutti i progressi" class="px-3 py-2 text-xs font-medium bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-900/60 rounded-lg transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        <span class="hidden sm:inline">Reset</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigazione Tab -->
+            <div class="flex items-center gap-2 mt-4 border-t border-sheikah-border/60 pt-3">
+                <button id="tab-armor" onclick="switchTab('armor')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-sheikah-cyan/20 text-sheikah-cyan border border-sheikah-cyan/40 shadow-sheikah">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    Armature
+                </button>
+                <button id="tab-materials" onclick="switchTab('materials')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-sheikah-card text-slate-300 hover:text-white border border-sheikah-border">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                    Materiali Necessari
+                    <span id="badge-missing-mats" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-hyrule-gold/20 text-hyrule-goldLight border border-hyrule-gold/30">0</span>
+                </button>
+                <button id="tab-dlc" onclick="switchTab('dlc')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-sheikah-card text-slate-300 hover:text-white border border-sheikah-border">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Note DLC / Amiibo
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenuto Principale -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- VIEW 1: ARMATURE -->
+        <section id="view-armor" class="space-y-6">
+            <!-- Barra Filtri e Ricerca -->
+            <div class="bg-sheikah-slate/90 p-4 rounded-2xl border border-sheikah-border shadow-md space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <!-- Ricerca -->
+                    <div class="md:col-span-5 relative">
+                        <svg class="w-5 h-5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input id="search-input" type="text" placeholder="Cerca armatura, effetto o materiale..." 
+                               class="w-full pl-10 pr-4 py-2.5 bg-sheikah-dark border border-sheikah-border rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sheikah-cyan transition">
+                    </div>
+                    <!-- Filtro Stato -->
+                    <div class="md:col-span-3">
+                        <select id="filter-status" class="w-full px-3 py-2.5 bg-sheikah-dark border border-sheikah-border rounded-xl text-sm text-white focus:outline-none focus:border-sheikah-cyan transition">
+                            <option value="all">Stato: Tutte le armature</option>
+                            <option value="incomplete">Solo da potenziare</option>
+                            <option value="complete">Solo completate (4★)</option>
+                        </select>
+                    </div>
+                    <!-- Filtro Categoria/Effetto -->
+                    <div class="md:col-span-4">
+                        <select id="filter-category" class="w-full px-3 py-2.5 bg-sheikah-dark border border-sheikah-border rounded-xl text-sm text-white focus:outline-none focus:border-sheikah-cyan transition">
+                            <option value="all">Effetto: Tutte le categorie</option>
+                            <option value="Base">Base / Difesa</option>
+                            <option value="Attacco">Attacco (Barbaro)</option>
+                            <option value="Furtività">Furtività / Notte</option>
+                            <option value="Arrampicata">Arrampicata</option>
+                            <option value="Nuoto">Nuoto (Zora)</option>
+                            <option value="Calore">Resistenza al Caldo</option>
+                            <option value="Freddo">Resistenza al Freddo</option>
+                            <option value="Fuoco">Ignifugo (Lava)</option>
+                            <option value="Elettricità">Elettricità (Gomma)</option>
+                            <option value="Guardiani">Anti-Guardiani (Antico)</option>
+                            <option value="Gioielli">Gioielli & Speciali</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Griglia Set di Armature -->
+            <div id="armor-container" class="space-y-6">
+                <!-- Generato dinamicamente via JS -->
+            </div>
+        </section>
+
+        <!-- VIEW 2: MATERIALI NECESSARI -->
+        <section id="view-materials" class="hidden space-y-6">
+            <div class="bg-sheikah-slate/90 p-4 rounded-2xl border border-sheikah-border shadow-md">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="font-display text-lg text-hyrule-parchment font-bold">Riepilogo Materiali Mancanti</h2>
+                        <p class="text-xs text-slate-400">Calcolo automatico basato sui livelli NON ancora completati. Inserisci quanti oggetti possiedi nel tuo inventario per vedere il saldo esatto.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer bg-sheikah-dark px-3 py-2 rounded-lg border border-sheikah-border">
+                            <input type="checkbox" id="toggle-hide-owned" onchange="renderMaterials()" class="rounded text-sheikah-cyan focus:ring-0 bg-sheikah-card border-sheikah-border">
+                            Nascondi completi
+                        </label>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="relative">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input id="mat-search-input" type="text" oninput="renderMaterials()" placeholder="Cerca materiale..." 
+                               class="w-full pl-9 pr-4 py-2 bg-sheikah-dark border border-sheikah-border rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sheikah-cyan transition">
+                    </div>
+                    <select id="mat-category-filter" onchange="renderMaterials()" class="w-full px-3 py-2 bg-sheikah-dark border border-sheikah-border rounded-xl text-sm text-white focus:outline-none focus:border-sheikah-cyan transition">
+                        <option value="all">Categoria: Tutti i materiali</option>
+                        <option value="Mostri">Parti di Mostro / Lynel</option>
+                        <option value="Guardiani">Parti di Guardiano</option>
+                        <option value="Draghi">Parti di Drago</option>
+                        <option value="Minerali">Minerali e Gemme</option>
+                        <option value="Insetti">Insetti, Rane e Lucertole</option>
+                        <option value="Pesci">Pesci e Fauna Acquatica</option>
+                        <option value="Piante">Piante, Fiori e Funghi</option>
+                        <option value="Altro">Altro / Stelle</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Lista Materiali -->
+            <div id="materials-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Generato dinamicamente -->
+            </div>
+        </section>
+
+        <!-- VIEW 3: NOTE DLC & AMIIBO -->
+        <section id="view-dlc" class="hidden space-y-6">
+            <div class="bg-sheikah-slate/90 p-6 rounded-2xl border border-sheikah-border shadow-md space-y-4">
+                <h2 class="font-display text-xl text-hyrule-parchment font-bold border-b border-sheikah-border pb-2">
+                    Armature DLC & Amiibo
+                </h2>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    In <em>The Legend of Zelda: Breath of the Wild</em>, tutte le armature ottenute tramite i <strong>DLC (Le Prove Leggendarie / La Ballata dei Campioni)</strong> come la Maschera di Majora, l'Armatura Spettro, il Set di Tingle o la Maglia da Aragosta <strong>non possono essere potenziate</strong> dalle Fate Radianti. Hanno valori di difesa fissi.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    <div class="bg-sheikah-card p-4 rounded-xl border border-sheikah-border">
+                        <h3 class="font-bold text-sheikah-cyan text-sm mb-2">Elenco Principali Armature DLC (Non Potenziabili)</h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
+                            <li><strong>Maschera di Majora</strong> (Difesa: 1) - I mostri non attaccano.</li>
+                            <li><strong>Maschera di Korogu</strong> (Difesa: 1) - Vibra vicino ai Korogu.</li>
+                            <li><strong>Elmo di Midna</strong> (Difesa: 7) - Difesa antica.</li>
+                            <li><strong>Set di Tingle</strong> (Difesa: 2 per pezzo) - Velocità notturna.</li>
+                            <li><strong>Set Spettro</strong> (Difesa: 8 per pezzo) - Attacco aumentato.</li>
+                            <li><strong>Set di Ganon Spettro</strong> (Difesa: 4 per pezzo) - Furtività e travestimento.</li>
+                            <li><strong>Maglia da Aragosta</strong> (Difesa: 1) - Nuoto/zattera.</li>
+                            <li><strong>Cappuccio di Lavio</strong> (Difesa: 2) - Arrampicata laterale veloce.</li>
+                            <li><strong>Elmo di Zant</strong> (Difesa: 3) - Anti-congelamento.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-sheikah-card p-4 rounded-xl border border-hyrule-gold/30">
+                        <h3 class="font-bold text-hyrule-goldLight text-sm mb-2">Armature Amiibo (Potenziabili)</h3>
+                        <p class="text-xs text-slate-300 mb-2">
+                            I set esclusivi degli Amiibo (come il Set del Tempo, del Vento, del Crepuscolo, del Cielo, dell'Eroe, della Furia Divina) e gli Elmi Divini dei Campioni <strong>sono potenziabili</strong> fino a 4 stelle, ma richiedono solitamente grandi quantità di <strong>Frammenti di Stella</strong> e minerali rari.
+                        </p>
+                        <p class="text-xs text-slate-400 italic">
+                            Questo tracker si concentra sull'elenco completo al 100% delle armature ottenibili nel <strong>gioco base</strong> (inclusi tutti i negozi, sacrari, quest secondarie e ricompensa dei 120 sacrari).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-sheikah-border bg-sheikah-dark/80 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            I progressi sono salvati automaticamente nel tuo browser tramite <span class="text-sheikah-cyan">localStorage</span>.
+        </div>
+    </footer>
+
+    <!-- Modal Conferma Reset (Sostituto elegante di confirm()) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-sheikah-card border border-red-900/60 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="font-display text-lg text-white font-bold mb-2">Conferma Reset</h3>
+            <p class="text-sm text-slate-300 mb-6">
+                Sei sicuro di voler cancellare <strong>tutti i livelli di potenziamento</strong> e le quantità dell'inventario salvati? L'operazione non può essere annullata.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-lg text-sm bg-sheikah-dark hover:bg-sheikah-border text-slate-300 border border-sheikah-border transition">
+                    Annulla
+                </button>
+                <button onclick="confirmReset()" class="px-4 py-2 rounded-lg text-sm bg-red-600 hover:bg-red-500 text-white font-semibold transition">
+                    Sì, resetta tutto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 bg-sheikah-card border border-sheikah-cyan text-white px-4 py-3 rounded-xl shadow-sheikah flex items-center gap-2 text-sm">
+        <svg class="w-4 h-4 text-sheikah-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        <span id="toast-msg">Salvato!</span>
+    </div>
+
+    <script>
+        // --- DATABASE CATEGORIE MATERIALI ---
+        const MATERIAL_CATEGORIES = {
+            // Mostri
+            "Corno di Boblin": "Mostri", "Zanna di Boblin": "Mostri", "Interiora di Boblin": "Mostri",
+            "Corno di Grublin": "Mostri", "Zanna di Grublin": "Mostri", "Interiora di Grublin": "Mostri",
+            "Corno di Lizalfos": "Mostri", "Artiglio di Lizalfos": "Mostri", "Coda di Lizalfos": "Mostri",
+            "Coda di Lizalfos igneo": "Mostri", "Coda di Lizalfos gelido": "Mostri", "Coda di Lizalfos elettrico": "Mostri",
+            "Corno di Lynel": "Mostri", "Zoccolo di Lynel": "Mostri", "Interiora di Lynel": "Mostri",
+            "Corno di Hinox": "Mostri", "Unghia di Hinox": "Mostri", "Interiora di Hinox": "Mostri",
+            "Gelatina chuchu": "Mostri", "Gelatina chuchu rossa": "Mostri", "Gelatina chuchu bianca": "Mostri", "Gelatina chuchu gialla": "Mostri",
+            "Ala di Pipistrello": "Mostri", "Ala ignea di Pipistrello": "Mostri", "Ala gelida di Pipistrello": "Mostri", "Ala elettrica di Pipistrello": "Mostri", "Occhio di Pipistrello": "Mostri",
+            "Occhio di Octorok": "Mostri", "Tentacolo di Octorok": "Mostri", "Palloncino di Octorok": "Mostri",
+            "Ala di Moldora": "Mostri", "Interiora di Moldora": "Mostri",
+            // Guardiani
+            "Vite antica": "Guardiani", "Molla antica": "Guardiani", "Ingranaggio antico": "Guardiani",
+            "Perno antico": "Guardiani", "Cuore antico": "Guardiani", "Cuore antico gigante": "Guardiani",
+            // Draghi
+            "Squama di Farosh": "Draghi", "Artiglio di Farosh": "Draghi", "Zanna di Farosh": "Draghi", "Corno di Farosh": "Draghi",
+            "Squama di Dinraal": "Draghi", "Artiglio di Dinraal": "Draghi", "Zanna di Dinraal": "Draghi", "Corno di Dinraal": "Draghi",
+            "Squama di Naydra": "Draghi", "Artiglio di Naydra": "Draghi", "Zanna di Naydra": "Draghi", "Corno di Naydra": "Draghi",
+            // Minerali
+            "Pietra focaia": "Minerali", "Ambra": "Minerali", "Opale": "Minerali", "Topazio": "Minerali",
+            "Rubino": "Minerali", "Zaffiro": "Minerali", "Diamante": "Minerali", "Osso di mostro luminoso": "Minerali",
+            // Insetti / Rane / Lucertole
+            "Farfalla ignifuga": "Insetti", "Lucertola ignifuga": "Insetti",
+            "Rana lesta": "Insetti", "Farfalla fugace": "Insetti", "Lucertola velox": "Insetti",
+            "Scarabeo vigoroso": "Insetti", "Scarabeo forte": "Insetti", "Lucciola furtiva": "Insetti",
+            // Pesci
+            "Trota furtiva": "Pesci", "Lumaca furtiva": "Pesci", "Trota voltaica": "Pesci",
+            // Piante / Funghi
+            "Principessa serena": "Piante", "Fiore furtivo": "Piante", "Erba furtiva": "Piante",
+            "Campanula silente": "Piante", "Fungo lesto": "Piante", "Violetta lesta": "Piante",
+            // Altro
+            "Frammento di stella": "Altro", "Osso di Stall": "Mostri"
+        };
+
+        // --- DATABASE COMPLETO ARMATURE GIOCO BASE BOTW ---
+        const ARMOR_SETS = [
+            {
+                id: "champion",
+                name: "Tunica del Campione",
+                category: "Base",
+                bonus: "Mostra PV esatti dei nemici",
+                pieces: [
+                    {
+                        id: "champion_tunic", name: "Tunica del Campione", baseDef: 5, maxDef: 32,
+                        levels: [
+                            { "Principessa serena": 3 },
+                            { "Principessa serena": 3, "Corno di Farosh": 2 },
+                            { "Principessa serena": 3, "Corno di Naydra": 2 },
+                            { "Principessa serena": 10, "Corno di Dinraal": 2 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "hylian",
+                name: "Set di Hylia",
+                category: "Base",
+                bonus: "Nessun bonus set",
+                pieces: [
+                    {
+                        id: "hylian_hood", name: "Cappuccio di Hylia", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Corno di Boblin": 5 },
+                            { "Corno di Boblin": 8, "Zanna di Boblin": 5 },
+                            { "Zanna di Boblin": 10, "Interiora di Boblin": 5 },
+                            { "Interiora di Boblin": 15, "Ambra": 15 }
+                        ]
+                    },
+                    {
+                        id: "hylian_tunic", name: "Tunica di Hylia", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Corno di Boblin": 5 },
+                            { "Corno di Boblin": 8, "Zanna di Boblin": 5 },
+                            { "Zanna di Boblin": 10, "Interiora di Boblin": 5 },
+                            { "Interiora di Boblin": 15, "Ambra": 15 }
+                        ]
+                    },
+                    {
+                        id: "hylian_trousers", name: "Pantaloni di Hylia", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Corno di Boblin": 5 },
+                            { "Corno di Boblin": 8, "Zanna di Boblin": 5 },
+                            { "Zanna di Boblin": 10, "Interiora di Boblin": 5 },
+                            { "Interiora di Boblin": 15, "Ambra": 15 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "soldier",
+                name: "Set del Soldato",
+                category: "Base",
+                bonus: "Difesa elevata (nessun bonus set)",
+                pieces: [
+                    {
+                        id: "soldier_helm", name: "Elmo del Soldato", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Gelatina chuchu": 5, "Interiora di Boblin": 3 },
+                            { "Occhio di Pipistrello": 5, "Interiora di Grublin": 3 },
+                            { "Corno di Lizalfos": 5, "Interiora di Hinox": 2 },
+                            { "Zoccolo di Lynel": 2, "Interiora di Lynel": 2 }
+                        ]
+                    },
+                    {
+                        id: "soldier_armor", name: "Armatura del Soldato", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Gelatina chuchu": 5, "Interiora di Boblin": 3 },
+                            { "Occhio di Pipistrello": 5, "Interiora di Grublin": 3 },
+                            { "Corno di Lizalfos": 5, "Interiora di Hinox": 2 },
+                            { "Zoccolo di Lynel": 2, "Interiora di Lynel": 2 }
+                        ]
+                    },
+                    {
+                        id: "soldier_greaves", name: "Gambali del Soldato", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Gelatina chuchu": 5, "Interiora di Boblin": 3 },
+                            { "Occhio di Pipistrello": 5, "Interiora di Grublin": 3 },
+                            { "Corno di Lizalfos": 5, "Interiora di Hinox": 2 },
+                            { "Zoccolo di Lynel": 2, "Interiora di Lynel": 2 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "amber_earrings",
+                name: "Gioielli & Speciali",
+                category: "Gioielli",
+                bonus: "Vari effetti passivi (Difesa / Resistenze)",
+                pieces: [
+                    {
+                        id: "amber_ear", name: "Orecchini in Ambra (Difesa)", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Ambra": 5, "Pietra focaia": 3 },
+                            { "Ambra": 10, "Pietra focaia": 3 },
+                            { "Ambra": 20, "Pietra focaia": 3 },
+                            { "Ambra": 30, "Pietra focaia": 3 }
+                        ]
+                    },
+                    {
+                        id: "opal_ear", name: "Orecchini in Opale (Nuoto+)", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Opale": 5, "Pietra focaia": 3 },
+                            { "Opale": 8, "Pietra focaia": 3 },
+                            { "Opale": 16, "Pietra focaia": 3 },
+                            { "Opale": 20, "Pietra focaia": 3 }
+                        ]
+                    },
+                    {
+                        id: "topaz_ear", name: "Orecchini in Topazio (Elettricità+)", baseDef: 3, maxDef: 18,
+                        levels: [
+                            { "Topazio": 2, "Pietra focaia": 3 },
+                            { "Topazio": 4, "Pietra focaia": 3 },
+                            { "Topazio": 6, "Frammento di stella": 1 },
+                            { "Topazio": 10, "Frammento di stella": 1 }
+                        ]
+                    },
+                    {
+                        id: "ruby_circlet", name: "Diadema in Rubino (Freddo+)", baseDef: 3, maxDef: 18,
+                        levels: [
+                            { "Rubino": 2, "Pietra focaia": 3 },
+                            { "Rubino": 4, "Pietra focaia": 3 },
+                            { "Rubino": 6, "Frammento di stella": 1 },
+                            { "Rubino": 10, "Frammento di stella": 1 }
+                        ]
+                    },
+                    {
+                        id: "sapphire_circlet", name: "Diadema in Zaffiro (Caldo+)", baseDef: 3, maxDef: 18,
+                        levels: [
+                            { "Zaffiro": 2, "Pietra focaia": 3 },
+                            { "Zaffiro": 4, "Pietra focaia": 3 },
+                            { "Zaffiro": 6, "Frammento di stella": 1 },
+                            { "Zaffiro": 10, "Frammento di stella": 1 }
+                        ]
+                    },
+                    {
+                        id: "diamond_circlet", name: "Diadema in Diamante (Anti-Guardiano)", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Diamante": 2, "Pietra focaia": 3 },
+                            { "Diamante": 4, "Pietra focaia": 3 },
+                            { "Diamante": 6, "Frammento di stella": 1 },
+                            { "Diamante": 10, "Frammento di stella": 1 }
+                        ]
+                    },
+                    {
+                        id: "sand_boots", name: "Stivali da Sabbia (Velocità sabbia)", baseDef: 3, maxDef: 18,
+                        levels: [
+                            { "Ala di Moldora": 5, "Lucertola velox": 10 },
+                            { "Ala di Moldora": 10, "Interiora di Moldora": 5 },
+                            { "Interiora di Moldora": 10, "Zoccolo di Lynel": 5 },
+                            { "Interiora di Moldora": 15, "Interiora di Lynel": 2 }
+                        ]
+                    },
+                    {
+                        id: "snow_boots", name: "Stivali da Neve (Velocità neve)", baseDef: 3, maxDef: 18,
+                        levels: [
+                            { "Tentacolo di Octorok": 5, "Carota lesta": 5 },
+                            { "Palloncino di Octorok": 5, "Fungo lesto": 10 },
+                            { "Occhio di Octorok": 5, "Violetta lesta": 15 },
+                            { "Interiora di Lynel": 2, "Violetta lesta": 15 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "ancient",
+                name: "Set Antico (Guardiano)",
+                category: "Guardiani",
+                bonus: "Maestria Antica (x1.8 danno armi antiche/guardiano)",
+                pieces: [
+                    {
+                        id: "ancient_helm", name: "Elmo Antico", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Vite antica": 5, "Molla antica": 5 },
+                            { "Molla antica": 15, "Ingranaggio antico": 10 },
+                            { "Perno antico": 15, "Cuore antico": 5 },
+                            { "Frammento di stella": 1, "Cuore antico gigante": 2 }
+                        ]
+                    },
+                    {
+                        id: "ancient_cuirass", name: "Corazza Antica", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Vite antica": 5, "Molla antica": 5 },
+                            { "Molla antica": 15, "Ingranaggio antico": 10 },
+                            { "Perno antico": 15, "Cuore antico": 5 },
+                            { "Frammento di stella": 1, "Cuore antico gigante": 2 }
+                        ]
+                    },
+                    {
+                        id: "ancient_greaves", name: "Gambali Antichi", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Vite antica": 5, "Molla antica": 5 },
+                            { "Molla antica": 15, "Ingranaggio antico": 10 },
+                            { "Perno antico": 15, "Cuore antico": 5 },
+                            { "Frammento di stella": 1, "Cuore antico gigante": 2 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "barbarian",
+                name: "Set Barbaro",
+                category: "Attacco",
+                bonus: "Attacco caricato vigoroso+ (riduce consumo vigore)",
+                pieces: [
+                    {
+                        id: "barb_helm", name: "Elmo Barbaro", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Corno di Lynel": 1 },
+                            { "Corno di Lynel": 3, "Zoccolo di Lynel": 2 },
+                            { "Zoccolo di Lynel": 4, "Interiora di Lynel": 1 },
+                            { "Interiora di Lynel": 2, "Corno di Dinraal": 1 }
+                        ]
+                    },
+                    {
+                        id: "barb_armor", name: "Corazza Barbara", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Corno di Lynel": 1 },
+                            { "Corno di Lynel": 3, "Zoccolo di Lynel": 2 },
+                            { "Zoccolo di Lynel": 4, "Interiora di Lynel": 1 },
+                            { "Interiora di Lynel": 2, "Corno di Farosh": 1 }
+                        ]
+                    },
+                    {
+                        id: "barb_leg", name: "Gambali Barbari", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Corno di Lynel": 1 },
+                            { "Corno di Lynel": 3, "Zoccolo di Lynel": 2 },
+                            { "Zoccolo di Lynel": 4, "Interiora di Lynel": 1 },
+                            { "Interiora di Lynel": 2, "Corno di Naydra": 1 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "stealth",
+                name: "Set Furtivo (Sheikah)",
+                category: "Furtività",
+                bonus: "Velocità notturna+",
+                pieces: [
+                    {
+                        id: "stealth_mask", name: "Maschera Furtiva", baseDef: 2, maxDef: 16,
+                        levels: [
+                            { "Fiore furtivo": 3 },
+                            { "Fiore furtivo": 5, "Lucciola furtiva": 5 },
+                            { "Erba furtiva": 8, "Lumaca furtiva": 5 },
+                            { "Principessa serena": 5, "Trota furtiva": 10 }
+                        ]
+                    },
+                    {
+                        id: "stealth_tights", name: "Tuta Furtiva", baseDef: 2, maxDef: 16,
+                        levels: [
+                            { "Fiore furtivo": 3 },
+                            { "Fiore furtivo": 5, "Lucciola furtiva": 5 },
+                            { "Erba furtiva": 8, "Lumaca furtiva": 5 },
+                            { "Principessa serena": 5, "Trota furtiva": 10 }
+                        ]
+                    },
+                    {
+                        id: "stealth_trousers", name: "Calzamaglia Furtiva", baseDef: 2, maxDef: 16,
+                        levels: [
+                            { "Fiore furtivo": 3 },
+                            { "Fiore furtivo": 5, "Lucciola furtiva": 5 },
+                            { "Erba furtiva": 8, "Lumaca furtiva": 5 },
+                            { "Principessa serena": 5, "Trota furtiva": 10 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "climbing",
+                name: "Set da Arrampicata",
+                category: "Arrampicata",
+                bonus: "Salto in arrampicata+ (riduce consumo vigore)",
+                pieces: [
+                    {
+                        id: "climb_bandana", name: "Bandana da Arrampicata", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Ala di Pipistrello": 3, "Fungo lesto": 3 },
+                            { "Ala elettrica di Pipistrello": 5, "Lucertola velox": 5 },
+                            { "Ala gelida di Pipistrello": 5, "Rana lesta": 10 },
+                            { "Ala ignea di Pipistrello": 5, "Violetta lesta": 15 }
+                        ]
+                    },
+                    {
+                        id: "climb_gear", name: "Maglia da Arrampicata", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Ala di Pipistrello": 3, "Fungo lesto": 3 },
+                            { "Ala elettrica di Pipistrello": 5, "Lucertola velox": 5 },
+                            { "Ala gelida di Pipistrello": 5, "Rana lesta": 10 },
+                            { "Ala ignea di Pipistrello": 5, "Violetta lesta": 15 }
+                        ]
+                    },
+                    {
+                        id: "climb_boots", name: "Stivali da Arrampicata", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Ala di Pipistrello": 3, "Fungo lesto": 3 },
+                            { "Ala elettrica di Pipistrello": 5, "Lucertola velox": 5 },
+                            { "Ala gelida di Pipistrello": 5, "Rana lesta": 10 },
+                            { "Ala ignea di Pipistrello": 5, "Violetta lesta": 15 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "zora",
+                name: "Set Zora",
+                category: "Nuoto",
+                bonus: "Scatto in acqua+ (riduce consumo vigore)",
+                pieces: [
+                    {
+                        id: "zora_helm", name: "Elmo Zora", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Corno di Lizalfos": 3 },
+                            { "Artiglio di Lizalfos": 5, "Spigola di Hyrule": 5 },
+                            { "Coda di Lizalfos": 5, "Spigola vivace": 5 },
+                            { "Coda di Lizalfos": 10, "Opale": 15 }
+                        ]
+                    },
+                    {
+                        id: "zora_armor", name: "Armatura Zora", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Corno di Lizalfos": 3 },
+                            { "Artiglio di Lizalfos": 5, "Spigola di Hyrule": 5 },
+                            { "Coda di Lizalfos": 5, "Spigola vivace": 5 },
+                            { "Coda di Lizalfos": 10, "Opale": 15 }
+                        ]
+                    },
+                    {
+                        id: "zora_greaves", name: "Gambali Zora", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Corno di Lizalfos": 3 },
+                            { "Artiglio di Lizalfos": 5, "Spigola di Hyrule": 5 },
+                            { "Coda di Lizalfos": 5, "Spigola vivace": 5 },
+                            { "Coda di Lizalfos": 10, "Opale": 15 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "flamebreaker",
+                name: "Set Ignifugo",
+                category: "Fuoco",
+                bonus: "Immunità al fuoco",
+                pieces: [
+                    {
+                        id: "flame_helm", name: "Elmo Ignifugo", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Lucertola ignifuga": 1, "Corno di Grublin": 2 },
+                            { "Lucertola ignifuga": 3, "Zanna di Grublin": 4 },
+                            { "Farfalla ignifuga": 3, "Interiora di Grublin": 3 },
+                            { "Farfalla ignifuga": 5, "Interiora di Hinox": 2 }
+                        ]
+                    },
+                    {
+                        id: "flame_armor", name: "Corazza Ignifuga", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Lucertola ignifuga": 1, "Corno di Grublin": 2 },
+                            { "Lucertola ignifuga": 3, "Zanna di Grublin": 4 },
+                            { "Farfalla ignifuga": 3, "Interiora di Grublin": 3 },
+                            { "Farfalla ignifuga": 5, "Interiora di Hinox": 2 }
+                        ]
+                    },
+                    {
+                        id: "flame_boots", name: "Stivali Ignifughi", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Lucertola ignifuga": 1, "Corno di Grublin": 2 },
+                            { "Lucertola ignifuga": 3, "Zanna di Grublin": 4 },
+                            { "Farfalla ignifuga": 3, "Interiora di Grublin": 3 },
+                            { "Farfalla ignifuga": 5, "Interiora di Hinox": 2 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "desert_voe",
+                name: "Set Voe (Solleone)",
+                category: "Calore",
+                bonus: "Resistenza elettrica+",
+                pieces: [
+                    {
+                        id: "voe_headband", name: "Fascia da Voe", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Gelatina chuchu bianca": 3 },
+                            { "Gelatina chuchu bianca": 5, "Ala gelida di Pipistrello": 3 },
+                            { "Ala gelida di Pipistrello": 8, "Coda di Lizalfos gelido": 3 },
+                            { "Coda di Lizalfos gelido": 10, "Zaffiro": 5 }
+                        ]
+                    },
+                    {
+                        id: "voe_spaulder", name: "Spallaccio da Voe", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Gelatina chuchu bianca": 3 },
+                            { "Gelatina chuchu bianca": 5, "Ala gelida di Pipistrello": 3 },
+                            { "Ala gelida di Pipistrello": 8, "Coda di Lizalfos gelido": 3 },
+                            { "Coda di Lizalfos gelido": 10, "Zaffiro": 5 }
+                        ]
+                    },
+                    {
+                        id: "voe_trousers", name: "Pantaloni da Voe", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Gelatina chuchu bianca": 3 },
+                            { "Gelatina chuchu bianca": 5, "Ala gelida di Pipistrello": 3 },
+                            { "Ala gelida di Pipistrello": 8, "Coda di Lizalfos gelido": 3 },
+                            { "Coda di Lizalfos gelido": 10, "Zaffiro": 5 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "snowquill",
+                name: "Set Piuma (Rito / Neve)",
+                category: "Freddo",
+                bonus: "Anti-congelamento",
+                pieces: [
+                    {
+                        id: "snow_head", name: "Piuma da Neve", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Gelatina chuchu rossa": 3 },
+                            { "Gelatina chuchu rossa": 5, "Erba focosa": 3 },
+                            { "Ala ignea di Pipistrello": 8, "Coda di Lizalfos igneo": 3 },
+                            { "Coda di Lizalfos igneo": 10, "Rubino": 5 }
+                        ]
+                    },
+                    {
+                        id: "snow_tunic", name: "Tunica Piumata", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Gelatina chuchu rossa": 3 },
+                            { "Gelatina chuchu rossa": 5, "Erba focosa": 3 },
+                            { "Ala ignea di Pipistrello": 8, "Coda di Lizalfos igneo": 3 },
+                            { "Coda di Lizalfos igneo": 10, "Rubino": 5 }
+                        ]
+                    },
+                    {
+                        id: "snow_trousers", name: "Pantaloni Piumati", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Gelatina chuchu rossa": 3 },
+                            { "Gelatina chuchu rossa": 5, "Erba focosa": 3 },
+                            { "Ala ignea di Pipistrello": 8, "Coda di Lizalfos igneo": 3 },
+                            { "Coda di Lizalfos igneo": 10, "Rubino": 5 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "rubber",
+                name: "Set di Gomma",
+                category: "Elettricità",
+                bonus: "Immunità ai fulmini",
+                pieces: [
+                    {
+                        id: "rubber_helm", name: "Elmo di Gomma", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Gelatina chuchu gialla": 3 },
+                            { "Gelatina chuchu gialla": 5, "Frutto voltaico": 5 },
+                            { "Ala elettrica di Pipistrello": 5, "Coda di Lizalfos elettrico": 5 },
+                            { "Coda di Lizalfos elettrico": 10, "Topazio": 10 }
+                        ]
+                    },
+                    {
+                        id: "rubber_armor", name: "Armatura di Gomma", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Gelatina chuchu gialla": 3 },
+                            { "Gelatina chuchu gialla": 5, "Frutto voltaico": 5 },
+                            { "Ala elettrica di Pipistrello": 5, "Coda di Lizalfos elettrico": 5 },
+                            { "Coda di Lizalfos elettrico": 10, "Topazio": 10 }
+                        ]
+                    },
+                    {
+                        id: "rubber_tights", name: "Pantaloni di Gomma", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Gelatina chuchu gialla": 3 },
+                            { "Gelatina chuchu gialla": 5, "Frutto voltaico": 5 },
+                            { "Ala elettrica di Pipistrello": 5, "Coda di Lizalfos elettrico": 5 },
+                            { "Coda di Lizalfos elettrico": 10, "Topazio": 10 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "radiant",
+                name: "Set Luminoso",
+                category: "Furtività",
+                bonus: "Travestimento Stal + Attacco osseo+",
+                pieces: [
+                    {
+                        id: "radiant_mask", name: "Maschera Luminosa", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Osso di mostro luminoso": 5, "Zanna di Boblin": 3 },
+                            { "Osso di mostro luminoso": 8, "Zanna di Grublin": 3 },
+                            { "Osso di mostro luminoso": 10, "Interiora di Moldora": 2 },
+                            { "Osso di mostro luminoso": 20, "Interiora di Lynel": 1 }
+                        ]
+                    },
+                    {
+                        id: "radiant_shirt", name: "Maglia Luminosa", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Osso di mostro luminoso": 5, "Zanna di Boblin": 3 },
+                            { "Osso di mostro luminoso": 8, "Zanna di Grublin": 3 },
+                            { "Osso di mostro luminoso": 10, "Interiora di Moldora": 2 },
+                            { "Osso di mostro luminoso": 20, "Interiora di Lynel": 1 }
+                        ]
+                    },
+                    {
+                        id: "radiant_tights", name: "Calzamaglia Luminosa", baseDef: 3, maxDef: 20,
+                        levels: [
+                            { "Osso di mostro luminoso": 5, "Zanna di Boblin": 3 },
+                            { "Osso di mostro luminoso": 8, "Zanna di Grublin": 3 },
+                            { "Osso di mostro luminoso": 10, "Interiora di Moldora": 2 },
+                            { "Osso di mostro luminoso": 20, "Interiora di Lynel": 1 }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "wild",
+                name: "Set delle Terre Selvagge (120 Sacrari)",
+                category: "Base",
+                bonus: "Raggio della Spada Suprema+",
+                pieces: [
+                    {
+                        id: "wild_cap", name: "Cappello delle Terre Selvagge", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Ghianda": 10, "Squama di Dinraal": 2 },
+                            { "Miele di corteccia": 5, "Artiglio di Dinraal": 2 },
+                            { "Scarabeo forte": 5, "Zanna di Dinraal": 2 },
+                            { "Frammento di stella": 1, "Corno di Dinraal": 2 }
+                        ]
+                    },
+                    {
+                        id: "wild_tunic", name: "Tunica delle Terre Selvagge", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Ghianda": 10, "Squama di Naydra": 2 },
+                            { "Miele di corteccia": 5, "Artiglio di Naydra": 2 },
+                            { "Scarabeo forte": 5, "Zanna di Naydra": 2 },
+                            { "Frammento di stella": 1, "Corno di Naydra": 2 }
+                        ]
+                    },
+                    {
+                        id: "wild_trousers", name: "Pantaloni delle Terre Selvagge", baseDef: 4, maxDef: 28,
+                        levels: [
+                            { "Ghianda": 10, "Squama di Farosh": 2 },
+                            { "Miele di corteccia": 5, "Artiglio di Farosh": 2 },
+                            { "Scarabeo forte": 5, "Zanna di Farosh": 2 },
+                            { "Frammento di stella": 1, "Corno di Farosh": 2 }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        // --- STATO APPLICAZIONE (Salvato in localStorage) ---
+        const STORAGE_KEY = 'zelda_botw_armor_tracker_v1';
+        let state = {
+            upgrades: {},  // { pieceId: livello (0..4) }
+            inventory: {}  // { materialName: quantitaPosseduta }
+        };
+
+        // Caricamento iniziale
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state.upgrades = parsed.upgrades || {};
+                    state.inventory = parsed.inventory || {};
+                }
+            } catch (e) {
+                console.error("Errore nel caricamento da localStorage:", e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                updateGlobalProgress();
+                updateMissingBadge();
+            } catch (e) {
+                console.error("Errore nel salvataggio su localStorage:", e);
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2200);
+        }
+
+        // --- GESTIONE TAB ---
+        function switchTab(tab) {
+            const views = ['armor', 'materials', 'dlc'];
+            views.forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+                const btn = document.getElementById(`tab-${v}`);
+                if (v === tab) {
+                    btn.className = "px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-sheikah-cyan/20 text-sheikah-cyan border border-sheikah-cyan/40 shadow-sheikah";
+                } else {
+                    btn.className = "px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-sheikah-card text-slate-300 hover:text-white border border-sheikah-border";
+                }
+            });
+            if (tab === 'materials') {
+                renderMaterials();
+            }
+        }
+
+        // --- LOGICA POTENZIAMENTI ---
+        function setPieceLevel(pieceId, clickedLevel) {
+            const currentLevel = state.upgrades[pieceId] || 0;
+            // Se riclicca sul livello attuale, scala indietro di 1 (comodo per togliere la spunta)
+            if (currentLevel === clickedLevel) {
+                state.upgrades[pieceId] = clickedLevel - 1;
+            } else {
+                // Altrimenti imposta direttamente (spuntando automaticamente tutti quelli inferiori)
+                state.upgrades[pieceId] = clickedLevel;
+            }
+            saveState();
+            renderArmor();
+            showToast("Progresso aggiornato");
+        }
+
+        // --- CALCOLO PROGRESSO GLOBALE ---
+        function updateGlobalProgress() {
+            let totalPieces = 0;
+            let totalStarsPossible = 0;
+            let currentStars = 0;
+            let maxedPieces = 0;
+
+            ARMOR_SETS.forEach(set => {
+                set.pieces.forEach(piece => {
+                    totalPieces++;
+                    totalStarsPossible += 4;
+                    const lvl = state.upgrades[piece.id] || 0;
+                    currentStars += lvl;
+                    if (lvl === 4) maxedPieces++;
+                });
+            });
+
+            const pct = totalStarsPossible > 0 ? Math.round((currentStars / totalStarsPossible) * 100) : 0;
+            document.getElementById('global-progress-bar').style.width = `${pct}%`;
+            document.getElementById('global-stats-text').textContent = `${pct}% (${maxedPieces}/${totalPieces} pezzi al MAX)`;
+        }
+
+        // --- CALCOLO MATERIALI TOTALI MANCANTI ---
+        function calculateTotalMissingMaterials() {
+            const totals = {};
+            ARMOR_SETS.forEach(set => {
+                set.pieces.forEach(piece => {
+                    const currentLvl = state.upgrades[piece.id] || 0;
+                    for (let i = currentLvl; i < 4; i++) {
+                        const reqs = piece.levels[i];
+                        if (!reqs) continue;
+                        for (const [mat, qty] of Object.entries(reqs)) {
+                            totals[mat] = (totals[mat] || 0) + qty;
+                        }
+                    }
+                });
+            });
+            return totals;
+        }
+
+        function updateMissingBadge() {
+            const totals = calculateTotalMissingMaterials();
+            let uniqueMissingCount = 0;
+            for (const [mat, reqQty] of Object.entries(totals)) {
+                const owned = state.inventory[mat] || 0;
+                if (reqQty > owned) uniqueMissingCount++;
+            }
+            document.getElementById('badge-missing-mats').textContent = uniqueMissingCount;
+        }
+
+        // --- RENDERING ARMATURE ---
+        function renderArmor() {
+            const container = document.getElementById('armor-container');
+            const search = document.getElementById('search-input').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('filter-status').value;
+            const catFilter = document.getElementById('filter-category').value;
+
+            container.innerHTML = '';
+
+            let renderedSets = 0;
+
+            ARMOR_SETS.forEach(set => {
+                // Filtra per categoria
+                if (catFilter !== 'all' && set.category !== catFilter) return;
+
+                // Filtra pezzi del set
+                const visiblePieces = set.pieces.filter(piece => {
+                    const lvl = state.upgrades[piece.id] || 0;
+                    if (statusFilter === 'incomplete' && lvl === 4) return false;
+                    if (statusFilter === 'complete' && lvl < 4) return false;
+
+                    if (search) {
+                        const matchSet = set.name.toLowerCase().includes(search) || set.bonus.toLowerCase().includes(search);
+                        const matchPiece = piece.name.toLowerCase().includes(search);
+                        const matchMat = piece.levels.some(l => Object.keys(l).some(m => m.toLowerCase().includes(search)));
+                        if (!matchSet && !matchPiece && !matchMat) return false;
+                    }
+                    return true;
+                });
+
+                if (visiblePieces.length === 0) return;
+                renderedSets++;
+
+                const setCard = document.createElement('div');
+                setCard.className = "bg-sheikah-slate/85 rounded-2xl border border-sheikah-border overflow-hidden shadow-lg";
+
+                // Header del Set
+                setCard.innerHTML = `
+                    <div class="bg-sheikah-card/90 px-5 py-3.5 border-b border-sheikah-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2.5">
+                                <h2 class="font-display text-base sm:text-lg font-bold text-hyrule-parchment">${set.name}</h2>
+                                <span class="px-2 py-0.5 text-[10px] uppercase tracking-wider font-semibold rounded-md bg-sheikah-cyan/15 text-sheikah-cyan border border-sheikah-cyan/30">
+                                    ${set.category}
+                                </span>
+                            </div>
+                            <p class="text-xs text-hyrule-goldLight/90 mt-0.5 flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                Bonus Set: ${set.bonus}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="p-4 grid grid-cols-1 lg:grid-cols-3 gap-4" id="pieces-${set.id}"></div>
+                `;
+
+                container.appendChild(setCard);
+                const piecesContainer = setCard.querySelector(`#pieces-${set.id}`);
+
+                visiblePieces.forEach(piece => {
+                    const currentLvl = state.upgrades[piece.id] || 0;
+                    const isMaxed = currentLvl === 4;
+
+                    const pieceEl = document.createElement('div');
+                    pieceEl.className = `rounded-xl p-4 border transition flex flex-col justify-between ${
+                        isMaxed 
+                        ? 'bg-hyrule-gold/5 border-hyrule-gold/40 shadow-gold' 
+                        : 'bg-sheikah-dark/70 border-sheikah-border hover:border-sheikah-cyan/40'
+                    }`;
+
+                    // Costruzione righe livelli (1★ - 4★)
+                    let levelsHtml = '';
+                    piece.levels.forEach((reqs, idx) => {
+                        const lvlNum = idx + 1;
+                        const completed = currentLvl >= lvlNum;
+                        const matText = Object.entries(reqs)
+                            .map(([m, q]) => `<span class="${completed ? 'line-through text-slate-500' : 'text-slate-300'}">${m} <strong class="${completed ? 'text-slate-500' : 'text-sheikah-cyan'}">x${q}</strong></span>`)
+                            .join(', ');
+
+                        levelsHtml += `
+                            <div onclick="setPieceLevel('${piece.id}', ${lvlNum})" 
+                                 class="star-btn cursor-pointer flex items-start gap-2.5 p-2 rounded-lg border text-xs transition ${
+                                     completed 
+                                     ? 'bg-sheikah-cyan/10 border-sheikah-cyan/40' 
+                                     : 'bg-sheikah-card/60 border-sheikah-border/60 hover:bg-sheikah-card'
+                                 }">
+                                <div class="mt-0.5 shrink-0 w-4 h-4 rounded flex items-center justify-center border ${
+                                    completed ? 'bg-sheikah-cyan border-sheikah-cyan text-sheikah-dark' : 'border-slate-500'
+                                }">
+                                    ${completed ? '<svg class="w-3 h-3 font-bold" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                                </div>
+                                <div class="flex-1 leading-snug">
+                                    <div class="flex items-center justify-between mb-0.5">
+                                        <span class="font-bold ${completed ? 'text-hyrule-goldLight' : 'text-slate-200'}">
+                                            ${'★'.repeat(lvlNum)}<span class="text-slate-600">${'☆'.repeat(4 - lvlNum)}</span>
+                                        </span>
+                                    </div>
+                                    <div class="text-[11px] leading-tight">${matText}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    pieceEl.innerHTML = `
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <h3 class="font-semibold text-sm ${isMaxed ? 'text-hyrule-goldLight' : 'text-white'}">${piece.name}</h3>
+                                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-sheikah-card border border-sheikah-border text-slate-300 shrink-0" title="Difesa Base → Difesa Massima">
+                                    🛡 ${piece.baseDef} → ${piece.maxDef}
+                                </span>
+                            </div>
+                            <div class="space-y-1.5">
+                                ${levelsHtml}
+                            </div>
+                        </div>
+                    `;
+                    piecesContainer.appendChild(pieceEl);
+                });
+            });
+
+            if (renderedSets === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 bg-sheikah-slate/60 rounded-2xl border border-sheikah-border">
+                        <p class="text-slate-400 text-sm">Nessuna armatura trovata con i filtri selezionati.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // --- RENDERING MATERIALI NECESSARI ---
+        function updateInventoryQty(matName, deltaOrValue, isDirect = false) {
+            const current = state.inventory[matName] || 0;
+            let next = isDirect ? parseInt(deltaOrValue, 10) : current + deltaOrValue;
+            if (isNaN(next) || next < 0) next = 0;
+            state.inventory[matName] = next;
+            saveState();
+            renderMaterials();
+        }
+
+        function renderMaterials() {
+            const container = document.getElementById('materials-container');
+            const search = document.getElementById('mat-search-input').value.toLowerCase().trim();
+            const catFilter = document.getElementById('mat-category-filter').value;
+            const hideOwned = document.getElementById('toggle-hide-owned').checked;
+
+            const totals = calculateTotalMissingMaterials();
+            const entries = Object.entries(totals).sort((a, b) => a[0].localeCompare(b[0]));
+
+            container.innerHTML = '';
+
+            let count = 0;
+
+            entries.forEach(([mat, reqQty]) => {
+                const cat = MATERIAL_CATEGORIES[mat] || "Altro";
+                const owned = state.inventory[mat] || 0;
+                const missing = Math.max(0, reqQty - owned);
+
+                if (catFilter !== 'all' && cat !== catFilter) return;
+                if (search && !mat.toLowerCase().includes(search)) return;
+                if (hideOwned && missing === 0) return;
+
+                count++;
+                const isDone = missing === 0;
+
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border transition flex flex-col justify-between gap-3 ${
+                    isDone 
+                    ? 'bg-emerald-950/20 border-emerald-800/40' 
+                    : 'bg-sheikah-card/90 border-sheikah-border hover:border-sheikah-cyan/40'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-semibold ${isDone ? 'text-emerald-400' : 'text-white'}">${mat}</h3>
+                            <span class="text-[10px] uppercase tracking-wider text-slate-400">${cat}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-400 block">Richiesti</span>
+                            <span class="text-sm font-bold text-hyrule-parchment">${reqQty}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-sheikah-border/60 gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="updateInventoryQty('${mat.replace(/'/g, "\\'")}', -1)" class="w-7 h-7 rounded-lg bg-sheikah-dark hover:bg-sheikah-border border border-sheikah-border text-white font-bold flex items-center justify-center transition">-</button>
+                            <input type="number" min="0" value="${owned}" onchange="updateInventoryQty('${mat.replace(/'/g, "\\'")}', this.value, true)"
+                                   class="w-12 h-7 text-center bg-sheikah-dark border border-sheikah-border rounded-lg text-xs text-white focus:outline-none focus:border-sheikah-cyan">
+                            <button onclick="updateInventoryQty('${mat.replace(/'/g, "\\'")}', 1)" class="w-7 h-7 rounded-lg bg-sheikah-dark hover:bg-sheikah-border border border-sheikah-border text-white font-bold flex items-center justify-center transition">+</button>
+                        </div>
+
+                        <div class="text-right">
+                            ${isDone 
+                                ? `<span class="px-2 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">✓ Completo</span>`
+                                : `<span class="text-xs text-slate-400">Mancano: <strong class="text-sheikah-cyan text-sm">${missing}</strong></span>`
+                            }
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            if (count === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12 bg-sheikah-slate/60 rounded-2xl border border-sheikah-border">
+                        <p class="text-hyrule-goldLight font-display text-base mb-1">Tutto pronto!</p>
+                        <p class="text-slate-400 text-xs">Non ci sono materiali mancanti per i filtri attuali.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // --- ESPORTAZIONE & RESET ---
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", "zelda_botw_armature_backup.json");
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast("Backup esportato!");
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            state = { upgrades: {}, inventory: {} };
+            saveState();
+            renderArmor();
+            renderMaterials();
+            closeResetModal();
+            showToast("Tutti i progressi sono stati resettati");
+        }
+
+        // --- EVENT LISTENERS FILTRI ---
+        document.getElementById('search-input').addEventListener('input', renderArmor);
+        document.getElementById('filter-status').addEventListener('change', renderArmor);
+        document.getElementById('filter-category').addEventListener('change', renderArmor);
+
+        // --- INIZIALIZZAZIONE ---
+        window.onload = function () {
+            loadState();
+            updateGlobalProgress();
+            updateMissingBadge();
+            renderArmor();
+        };
+    </script>
+</body>
+</html>
